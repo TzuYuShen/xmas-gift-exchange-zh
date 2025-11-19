@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <title>聖誕節交換禮物系統</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px;
+      line-height: 1.6;
+
+      /* ✅ 聖誕背景圖 */
+      background-image: url('Xmas_bg_6.png');  /* 檔名換成你實際存的名稱 */
+      background-size: cover;                /* 填滿畫面 */
+      background-repeat: no-repeat;          /* 不重複 */
+      background-position: center bottom;    /* 讓左下樹＆右下禮物在畫面底部 */
+      background-attachment: fixed;          /* 捲動時背景固定不動，像聖誕海報 */
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 6px;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    h3 {
+      margin-bottom: 6px;
+      margin-top: 14px;
+      font-size: 15px;
+    }
+    label {
+      display: block;
+      margin-top: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    input[type="text"], input[type="password"], select {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      box-sizing: border-box;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+    button {
+      padding: 8px 16px;
+      margin-top: 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button.primary {
+      background-color: #0d6efd;
+      color: white;
+    }
+    button.secondary {
+      background-color: #6c757d;
+      color: white;
+      margin-left: 8px;
+    }
+    button.danger {
+      background-color: #dc3545;
+      color: white;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .small {
+      font-size: 12px;
+      color: #666;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    th {
+      background-color: #f8f9fa;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      color: white;
+    }
+    .badge-input {
+      background: #198754;
+    }
+    .badge-draw {
+      background: #fd7e14;
+    }
+    .phase-text {
+      font-size: 13px;
+      color: #333;
+      margin-left: 8px;
+    }
+    .phase-text span {
+      font-weight: 700;
+    }
+    .flex-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .flex-grow {
+      flex: 1;
+      min-width: 200px;
+    }
+    .result-box {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #fff8e1;
+      border: 1px solid #ffe58f;
+      font-size: 14px;
+    }
+    .hidden {
+      display: none;
+    }
+    .admin-warning {
+      font-size: 11px;
+      color: #999;
+    }
+  </style>
+</head>
+<body>
+  <h1>聖誕節交換禮物系統 🎄</h1>
+  <p class="subtitle">
+    第一步：大家先填三個形容詞。第二步：切換到抽籤階段，每個人只看到自己抽到的形容詞。
+  </p>
+
+  <!-- 公開區：填寫 & 抽籤 & 名單（不顯示形容詞） -->
+  <div class="card">
+    <h2>
+      ① 參加者填寫區
+      <span class="phase-text">
+        目前階段：
+        <span id="phaseLabel"></span>
+      </span>
+    </h2>
+    <p class="small">
+      ※ 管理者可以在後台切換「填寫形容詞階段」或「抽籤階段」。
+    </p>
+
+    <div id="inputPhaseNotice" class="small"></div>
+
+    <label>
+      姓名（或暱稱）
+      <input type="text" id="nameInput" placeholder="例如：小明" />
+    </label>
+
+    <label>
+      形容詞 1
+      <input type="text" id="adj1Input" placeholder="例如：實用的" />
+    </label>
+
+    <label>
+      形容詞 2
+      <input type="text" id="adj2Input" placeholder="例如：溫暖的" />
+    </label>
+
+    <label>
+      形容詞 3
+      <input type="text" id="adj3Input" placeholder="例如：有驚喜的" />
+    </label>
+
+    <label>
+      抽籤密碼（請自己記得，不要告訴別人）
+      <input type="password" id="passInput" placeholder="例如：4~10 個字，英文或數字皆可" />
+    </label>
+
+    <button class="primary" id="addBtn">送出 / 更新我的形容詞</button>
+
+    <p class="small">
+      如果重複輸入相同名字，系統會更新那個人的形容詞與密碼（不會新增重複的人）。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>② 公開參加者列表</h2>
+    <p class="small" id="countInfo">目前共有 0 人</p>
+    <div id="publicTableContainer"></div>
+    <p class="small">
+      狀態說明：<br>
+      ▸ 已填寫：有填形容詞但尚未抽籤。<br>
+      ▸ 已抽籤🗳️：已經在抽籤區查看過自己抽到的形容詞。
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>③ 抽籤區</h2>
+    <p class="small">
+      抽籤只在「抽籤階段」開放。抽籤結果只會顯示在你目前這個畫面，不會顯示在別人的螢幕上。
+    </p>
+    <div id="drawSection">
+      <label>
+        請選擇你的名字
+        <select id="drawNameSelect">
+          <option value="">—— 請先選擇 ——</option>
+        </select>
+      </label>
+
+      <label>
+        請輸入你的抽籤密碼
+        <input type="password" id="drawPassInput" placeholder="與填寫形容詞時設定的密碼相同" />
+      </label>
+
+      <button class="primary" id="drawBtn">抽我的禮物對象</button>
+      <div id="drawResult" class="result-box hidden"></div>
+    </div>
+    <div id="drawDisabledMsg" class="small"></div>
+  </div>
+
+  <!-- 管理者後台 -->
+  <div class="card">
+    <h2>管理者後台</h2>
+    <p class="small">
+      這裡可以查看所有形容詞（姓名可打碼 / 顯示）、抽籤配對結果（用編號代表），並切換階段或清除所有資料。
+    </p>
+
+    <div id="adminLoginSection">
+      <label>
+        管理者密碼
+        <input type="password" id="adminPasswordInput" placeholder="請輸入管理者密碼" />
+      </label>
+      <button class="secondary" id="adminLoginBtn">登入後台</button>
+      <p class="admin-warning">
+        * 這不是嚴格的安全機制，只是避免被亂按。<br />
+        * 若你忘記管理者密碼，可以在程式碼註解中找到提示。
+      </p>
+    </div>
+
+    <div id="adminPanel" class="hidden">
+      <div class="flex-row">
+        <div class="flex-grow small">
+          登入中：管理者
+        </div>
+        <button class="secondary" id="adminLogoutBtn">登出後台</button>
+      </div>
+
+      <hr />
+
+      <h3>系統階段設定</h3>
+      <div class="flex-row">
+        <button class="secondary" id="setPhaseInputBtn">
+          設為「填寫形容詞階段」
+        </button>
+        <button class="secondary" id="setPhaseDrawBtn">
+          設為「抽籤階段」（會產生隨機配對）
+        </button>
+      </div>
+      <p class="small">
+        * 切換到抽籤階段時，系統會在背景幫你產生一組隨機配對（盡量避免自己抽到自己）。<br />
+        * 抽籤階段開始後，參加者就可以在「抽籤區」選名字 + 密碼 查看自己抽到的形容詞。
+      </p>
+
+      <h3>形容詞一覽（姓名可打碼 / 顯示）</h3>
+      <button class="secondary" id="toggleAdjMaskBtn">
+        目前：打碼顯示姓名（點擊改為顯示真實姓名）
+      </button>
+      <div id="adminAdjectiveTableContainer"></div>
+      <p class="small">
+        * 「編號」會用在下面的抽籤配對表中，只用號碼代表對象，不直接顯示名字。
+      </p>
+
+      <h3>抽籤配對表（姓名 + 密碼 + 抽到誰的編號）</h3>
+      <button class="secondary" id="toggleAssignMaskBtn">
+        目前：打碼顯示姓名與密碼（點擊改為顯示真實姓名與密碼）
+      </button>
+      <div id="adminAssignmentTableContainer"></div>
+
+      <h3>危險操作</h3>
+      <button class="danger" id="clearAllBtn">⚠ 清除所有資料（人員＋形容詞＋配對）</button>
+      <p class="small">
+        * 這個按下去就全部清空，無法復原。請在大家都同意的情況下使用。
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // ======== 設定區 ========
+    const LOCAL_STORAGE_KEY = 'xmasGiftState_v4';
+
+    // 管理者密碼提示（若忘記密碼請看這裡）：xmas2025
+    // const ADMIN_PASSWORD = 'xmas2025';
+    // 為了不要讓密碼太明顯寫在一行，實際程式使用拆開再組合：
+    const ADMIN_PASSWORD = 'x' + 'mas' + '2025';
+
+    // ======== 狀態資料結構 ========
+    let state = {
+      participants: [], // { id, code, name, pass, adj1, adj2, adj3, hasDrawn }
+      assignments: {},  // { [participantId]: targetParticipantId }
+      phase: 'input'    // 'input' or 'draw'
+    };
+    let nextId = 1;
+    let nextCode = 1;
+    let adminLoggedIn = false;
+    // 兩個表格獨立的顯示控制
+    let adminShowRealNamesAdj = false;     // 形容詞一覽：是否顯示真實姓名
+    let adminShowRealNamesAssign = false;  // 抽籤配對表：是否顯示真實姓名與密碼
+
+    // ======== DOM 元素 ========
+    const nameInput = document.getElementById('nameInput');
+    const adj1Input = document.getElementById('adj1Input');
+    const adj2Input = document.getElementById('adj2Input');
+    const adj3Input = document.getElementById('adj3Input');
+    const passInput = document.getElementById('passInput');
+
+    const addBtn = document.getElementById('addBtn');
+
+    const countInfo = document.getElementById('countInfo');
+    const publicTableContainer = document.getElementById('publicTableContainer');
+
+    const phaseLabel = document.getElementById('phaseLabel');
+    const inputPhaseNotice = document.getElementById('inputPhaseNotice');
+
+    const drawSection = document.getElementById('drawSection');
+    const drawDisabledMsg = document.getElementById('drawDisabledMsg');
+    const drawNameSelect = document.getElementById('drawNameSelect');
+    const drawPassInput = document.getElementById('drawPassInput');
+    const drawBtn = document.getElementById('drawBtn');
+    const drawResult = document.getElementById('drawResult');
+
+    const adminLoginSection = document.getElementById('adminLoginSection');
+    const adminPasswordInput = document.getElementById('adminPasswordInput');
+    const adminLoginBtn = document.getElementById('adminLoginBtn');
+    const adminPanel = document.getElementById('adminPanel');
+    const adminLogoutBtn = document.getElementById('adminLogoutBtn');
+
+    const setPhaseInputBtn = document.getElementById('setPhaseInputBtn');
+    const setPhaseDrawBtn = document.getElementById('setPhaseDrawBtn');
+    const toggleAdjMaskBtn = document.getElementById('toggleAdjMaskBtn');
+    const toggleAssignMaskBtn = document.getElementById('toggleAssignMaskBtn');
+    const adminAdjectiveTableContainer = document.getElementById('adminAdjectiveTableContainer');
+    const adminAssignmentTableContainer = document.getElementById('adminAssignmentTableContainer');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+
+    // ======== LocalStorage 載入 / 儲存 ========
+    function saveState() {
+      const data = {
+        state,
+        nextId,
+        nextCode
+      };
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function normalizeState() {
+      if (!state || typeof state !== 'object') {
+        state = { participants: [], assignments: {}, phase: 'input' };
+      }
+      if (!Array.isArray(state.participants)) {
+        state.participants = [];
+      }
+      if (!state.assignments || typeof state.assignments !== 'object') {
+        state.assignments = {};
+      }
+      if (state.phase !== 'input' && state.phase !== 'draw') {
+        state.phase = 'input';
+      }
+
+      let maxId = 0;
+      let maxCodeFound = 0;
+
+      state.participants.forEach((p, idx) => {
+        if (typeof p.id !== 'number') {
+          p.id = idx + 1;
+        }
+        if (!('hasDrawn' in p)) {
+          p.hasDrawn = false;
+        }
+        if (!('code' in p)) {
+          p.code = idx + 1;
+        }
+        if (!('pass' in p)) {
+          p.pass = '';
+        }
+        if (p.id > maxId) maxId = p.id;
+        if (p.code > maxCodeFound) maxCodeFound = p.code;
+      });
+
+      if (!nextId || nextId <= maxId) nextId = maxId + 1;
+      if (!nextCode || nextCode <= maxCodeFound) nextCode = maxCodeFound + 1;
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (!raw) return;
+      try {
+        const data = JSON.parse(raw);
+        if (data && data.state) {
+          state = data.state;
+          nextId = data.nextId || 1;
+          nextCode = data.nextCode || 1;
+          normalizeState();
+        }
+      } catch (e) {
+        console.error('讀取 localStorage 失敗：', e);
+      }
+    }
+
+    // ======== 工具函式 ========
+    function getParticipantByName(name) {
+      return state.participants.find(p => p.name === name);
+    }
+
+    function getParticipantById(id) {
+      return state.participants.find(p => p.id === id);
+    }
+
+    // 部分打碼（用在刪除提示）
+    function maskName(name) {
+      if (!name) return '';
+      if (name.length <= 1) return '＊';
+      if (name.length === 2) return name[0] + '＊';
+      return name[0] + '＊'.repeat(name.length - 1);
+    }
+
+    // 全打碼姓名
+    function fullMaskName(name) {
+      if (!name) return '';
+      return '＊'.repeat(name.length);
+    }
+
+    // 密碼打碼（不顯示長度）
+    function maskPassword(pass) {
+      if (!pass) return '';
+      return '＊＊＊＊';
+    }
+
+    function generateDerangement(ids) {
+      if (ids.length <= 1) {
+        const map = {};
+        if (ids.length === 1) map[ids[0]] = ids[0];
+        return map;
+      }
+
+      let targets = ids.slice();
+      let attempts = 0;
+      let ok = false;
+      while (!ok && attempts < 1000) {
+        // Fisher-Yates shuffle
+        for (let i = targets.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [targets[i], targets[j]] = [targets[j], targets[i]];
+        }
+        ok = true;
+        for (let i = 0; i < ids.length; i++) {
+          if (ids[i] === targets[i]) {
+            ok = false;
+            break;
+          }
+        }
+        attempts++;
+      }
+
+      const result = {};
+      for (let i = 0; i < ids.length; i++) {
+        result[ids[i]] = targets[i];
+      }
+      return result;
+    }
+
+    function resetAssignmentsAndDrawStatus() {
+      state.assignments = {};
+      state.participants.forEach(p => { p.hasDrawn = false; });
+    }
+
+    // ======== 畫面更新 ========
+    function updatePhaseUI() {
+      if (state.phase === 'input') {
+        phaseLabel.innerHTML = '<span class="badge badge-input">填寫形容詞階段</span>';
+        inputPhaseNotice.textContent = '現在是「填寫形容詞階段」，大家可以自由輸入或修改自己的三個形容詞。';
+        drawSection.style.display = 'none';
+        drawDisabledMsg.textContent = '抽籤尚未開始，請等管理者在後台切換到「抽籤階段」。';
+      } else {
+        phaseLabel.innerHTML = '<span class="badge badge-draw">抽籤階段</span>';
+        inputPhaseNotice.textContent = '現在是「抽籤階段」，原則上不要再修改形容詞。';
+        drawSection.style.display = 'block';
+        drawDisabledMsg.textContent = '';
+      }
+    }
+
+    function updatePublicTable() {
+      const list = state.participants;
+      countInfo.textContent = `目前共有 ${list.length} 人`;
+
+      if (list.length === 0) {
+        publicTableContainer.innerHTML = '<p class="small">還沒有任何人加入。</p>';
+      } else {
+        let html = '<table><thead><tr><th>姓名</th><th>狀態</th></tr></thead><tbody>';
+        list.forEach((p) => {
+          const statusText = p.hasDrawn ? '已抽籤🗳️' : '已填寫';
+          html += `<tr>
+            <td>${p.name}</td>
+            <td>${statusText}</td>
+          </tr>`;
+        });
+        html += '</tbody></table>';
+        publicTableContainer.innerHTML = html;
+      }
+
+      // 更新抽籤下拉選單
+      drawNameSelect.innerHTML = '<option value="">—— 請先選擇 ——</option>';
+      list.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.name;
+        opt.textContent = p.name;
+        drawNameSelect.appendChild(opt);
+      });
+    }
+
+    function updateAdjToggleButtonText() {
+      if (!adminLoggedIn) return;
+      if (adminShowRealNamesAdj) {
+        toggleAdjMaskBtn.textContent = '目前：顯示真實姓名（點擊改為打碼顯示姓名）';
+      } else {
+        toggleAdjMaskBtn.textContent = '目前：打碼顯示姓名（點擊改為顯示真實姓名）';
+      }
+    }
+
+    function updateAssignToggleButtonText() {
+      if (!adminLoggedIn) return;
+      if (adminShowRealNamesAssign) {
+        toggleAssignMaskBtn.textContent = '目前：顯示真實姓名與密碼（點擊改為打碼顯示）';
+      } else {
+        toggleAssignMaskBtn.textContent = '目前：打碼顯示姓名與密碼（點擊改為顯示真實姓名與密碼）';
+      }
+    }
+
+    function updateAdminAdjectiveTable() {
+      if (!adminLoggedIn) return;
+      const list = state.participants.slice().sort((a, b) => a.code - b.code);
+      if (list.length === 0) {
+        adminAdjectiveTableContainer.innerHTML = '<p class="small">目前沒有任何參加者資料。</p>';
+        return;
+      }
+      let html = '<table><thead><tr><th>編號</th><th>姓名</th><th>形容詞 1</th><th>形容詞 2</th><th>形容詞 3</th><th>操作</th></tr></thead><tbody>';
+      list.forEach((p) => {
+        const displayName = adminShowRealNamesAdj ? p.name : fullMaskName(p.name);
+        const canDelete = (state.phase === 'input');
+        const deleteBtn = canDelete
+          ? `<button class="secondary" onclick="deleteParticipant(${p.id})">刪除</button>`
+          : '<span class="small">抽籤階段不可刪除</span>';
+        html += `<tr>
+          <td>${p.code}</td>
+          <td>${displayName}</td>
+          <td>${p.adj1}</td>
+          <td>${p.adj2}</td>
+          <td>${p.adj3}</td>
+          <td>${deleteBtn}</td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      adminAdjectiveTableContainer.innerHTML = html;
+      updateAdjToggleButtonText();
+    }
+
+    function updateAdminAssignmentTable() {
+      if (!adminLoggedIn) return;
+      const list = state.participants.slice().sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
+      if (list.length === 0) {
+        adminAssignmentTableContainer.innerHTML = '<p class="small">目前沒有任何參加者資料。</p>';
+        return;
+      }
+
+      if (!state.assignments || Object.keys(state.assignments).length === 0) {
+        adminAssignmentTableContainer.innerHTML = '<p class="small">尚未產生配對（請在上方切換到「抽籤階段」）。</p>';
+        return;
+      }
+
+      let html = '<table><thead><tr><th>姓名</th><th>密碼</th><th>抽到誰的編號</th></tr></thead><tbody>';
+      list.forEach((p) => {
+        const displayName = adminShowRealNamesAssign ? p.name : fullMaskName(p.name);
+        const displayPass = adminShowRealNamesAssign ? (p.pass || '') : maskPassword(p.pass);
+        const targetId = state.assignments[p.id];
+        let targetCodeText = '（找不到配對資料）';
+        if (targetId !== undefined) {
+          const target = getParticipantById(targetId);
+          if (target) {
+            targetCodeText = String(target.code);
+          }
+        }
+        html += `<tr>
+          <td>${displayName}</td>
+          <td>${displayPass}</td>
+          <td>${targetCodeText}</td>
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      adminAssignmentTableContainer.innerHTML = html;
+      updateAssignToggleButtonText();
+    }
+
+    function renderAll() {
+      updatePhaseUI();
+      updatePublicTable();
+      updateAdminAdjectiveTable();
+      updateAdminAssignmentTable();
+    }
+
+    // ======== 事件綁定：新增 / 更新 形容詞 ========
+    addBtn.addEventListener('click', () => {
+      const name = nameInput.value.trim();
+      const adj1 = adj1Input.value.trim();
+      const adj2 = adj2Input.value.trim();
+      const adj3 = adj3Input.value.trim();
+      const pass = passInput.value.trim();
+
+      if (!name || !adj1 || !adj2 || !adj3 || !pass) {
+        alert('名字、三個形容詞以及抽籤密碼都要填喔！');
+        return;
+      }
+
+      if (pass.length < 4) {
+        alert('抽籤密碼至少要 4 個字，避免太好被猜到。');
+        return;
+      }
+
+      let p = getParticipantByName(name);
+      if (p) {
+        p.adj1 = adj1;
+        p.adj2 = adj2;
+        p.adj3 = adj3;
+        p.pass = pass;
+      } else {
+        p = {
+          id: nextId++,
+          code: nextCode++,
+          name,
+          pass,
+          adj1,
+          adj2,
+          adj3,
+          hasDrawn: false
+        };
+        state.participants.push(p);
+      }
+
+      // 只要有人異動，配對與抽籤狀態全部重置
+      resetAssignmentsAndDrawStatus();
+      saveState();
+      renderAll();
+      adj1Input.value = '';
+      adj2Input.value = '';
+      adj3Input.value = '';
+      passInput.value = '';
+    });
+
+    // ======== 事件綁定：抽籤 ========
+    drawBtn.addEventListener('click', () => {
+      if (state.phase !== 'draw') {
+        alert('現在還不是抽籤階段，請等管理者切換喔。');
+        return;
+      }
+
+      const name = drawNameSelect.value;
+      const pass = drawPassInput.value.trim();
+
+      if (!name) {
+        alert('請先選擇你的名字。');
+        return;
+      }
+      if (!pass) {
+        alert('請輸入你的抽籤密碼。');
+        return;
+      }
+
+      const me = getParticipantByName(name);
+      if (!me) {
+        alert('找不到這個名字，請確認是否有先填形容詞。');
+        return;
+      }
+
+      if (me.hasDrawn) {
+        alert('你已經抽過了喔！請自己回想抽到的形容詞～');
+        return;
+      }
+
+      if (!me.pass || me.pass !== pass) {
+        alert('抽籤密碼不正確，請確認是你自己的名字與密碼。');
+        return;
+      }
+
+      if (!state.assignments || Object.keys(state.assignments).length === 0) {
+        alert('目前尚未產生配對，請請管理者在後台切換到「抽籤階段」。');
+        return;
+      }
+
+      const targetId = state.assignments[me.id];
+      if (targetId === undefined) {
+        alert('系統找不到你的配對，可能是列表變更後尚未重新產生配對。請聯絡管理者。');
+        return;
+      }
+
+      const target = getParticipantById(targetId);
+      if (!target) {
+        alert('找不到你抽到的對象，請聯絡管理者。');
+        return;
+      }
+
+      me.hasDrawn = true;
+      saveState();
+      updatePublicTable();
+
+      drawResult.classList.remove('hidden');
+      drawResult.innerHTML = `
+        <strong>你抽到的禮物形容詞：</strong><br />
+        ▸ ${target.adj1}<br />
+        ▸ ${target.adj2}<br />
+        ▸ ${target.adj3}<br />
+        <br />
+        <span class="small">（對方是誰不會顯示在這裡，只有管理者後台看得到姓名＋編號。）</span>
+      `;
+
+      drawPassInput.value = '';
+    });
+
+    // ======== 管理者登入 / 登出 ========
+    adminLoginBtn.addEventListener('click', () => {
+      const pwd = adminPasswordInput.value;
+      if (pwd === ADMIN_PASSWORD) {
+        adminLoggedIn = true;
+        adminLoginSection.classList.add('hidden');
+        adminPanel.classList.remove('hidden');
+        renderAll();
+      } else {
+        alert('密碼錯誤 QQ');
+      }
+    });
+
+    adminLogoutBtn.addEventListener('click', () => {
+      adminLoggedIn = false;
+      adminPanel.classList.add('hidden');
+      adminLoginSection.classList.remove('hidden');
+      adminPasswordInput.value = '';
+    });
+
+    // ======== 管理者：切換階段 ========
+    setPhaseInputBtn.addEventListener('click', () => {
+      if (!adminLoggedIn) return;
+      state.phase = 'input';
+      resetAssignmentsAndDrawStatus();
+      saveState();
+      renderAll();
+    });
+
+    setPhaseDrawBtn.addEventListener('click', () => {
+      if (!adminLoggedIn) return;
+      if (state.participants.length === 0) {
+        alert('目前沒有任何參加者，無法進入抽籤階段。');
+        return;
+      }
+      if (!confirm('確定要切換到「抽籤階段」，並產生一組隨機配對嗎？\n（原本的配對與抽籤紀錄將會被覆蓋）')) {
+        return;
+      }
+      const ids = state.participants.map(p => p.id);
+      state.assignments = generateDerangement(ids);
+      // 抽籤階段開始時，每個人尚未抽過
+      state.participants.forEach(p => { p.hasDrawn = false; });
+      state.phase = 'draw';
+      saveState();
+      renderAll();
+      alert('已切換到抽籤階段，參加者可以開始抽籤囉！');
+    });
+
+    // ======== 管理者：清除所有資料 ========
+    clearAllBtn.addEventListener('click', () => {
+      if (!adminLoggedIn) return;
+      if (!confirm('⚠ 真的要清除所有資料嗎？\n所有人、形容詞與配對都會被刪除，無法復原。')) {
+        return;
+      }
+      state = {
+        participants: [],
+        assignments: {},
+        phase: 'input'
+      };
+      nextId = 1;
+      nextCode = 1;
+      saveState();
+      renderAll();
+      drawResult.classList.add('hidden');
+      drawResult.innerHTML = '';
+      alert('已清除所有資料。');
+    });
+
+    // ======== 管理者：個別刪除參加者（形容詞階段） ========
+    function deleteParticipantInternal(id) {
+      const idx = state.participants.findIndex(p => p.id === id);
+      if (idx === -1) return;
+      state.participants.splice(idx, 1);
+      resetAssignmentsAndDrawStatus();
+      saveState();
+      renderAll();
+    }
+
+    // 暴露給 HTML onClick 使用
+    window.deleteParticipant = function(id) {
+      if (!adminLoggedIn) return;
+      if (state.phase !== 'input') {
+        alert('目前是抽籤階段，不能刪除資料。');
+        return;
+      }
+      const p = getParticipantById(id);
+      const nameHint = p ? `（大概是「${maskName(p.name)}」那一筆）` : '';
+      if (!confirm(`確定要刪除這位參加者的資料嗎？${nameHint}`)) {
+        return;
+      }
+      deleteParticipantInternal(id);
+    };
+
+    // ======== 管理者：切換打碼 / 顯示（形容詞一覽） ========
+    toggleAdjMaskBtn.addEventListener('click', () => {
+      if (!adminLoggedIn) return;
+      adminShowRealNamesAdj = !adminShowRealNamesAdj;
+      updateAdminAdjectiveTable();
+    });
+
+    // ======== 管理者：切換打碼 / 顯示（抽籤配對表） ========
+    toggleAssignMaskBtn.addEventListener('click', () => {
+      if (!adminLoggedIn) return;
+      adminShowRealNamesAssign = !adminShowRealNamesAssign;
+      updateAdminAssignmentTable();
+    });
+
+    // ======== 初始化 ========
+    loadState();
+    normalizeState();
+    renderAll();
+  </script>
+</body>
+</html>
